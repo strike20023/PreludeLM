@@ -9,6 +9,7 @@
 <p align="center">
   <img alt="Qwen4 35B-A3B" src="https://img.shields.io/badge/Qwen4-35B--A3B-55efb5?style=flat-square&amp;labelColor=0c2039">
   <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-52baff?style=flat-square&amp;labelColor=0c2039">
+  <a href="LICENSE"><img alt="Apache License 2.0" src="https://img.shields.io/badge/License-Apache--2.0-55efb5?style=flat-square&amp;labelColor=0c2039"></a>
   <img alt="API OpenAI compatible" src="https://img.shields.io/badge/API-OpenAI_compatible-ffa14c?style=flat-square&amp;labelColor=0c2039">
 </p>
 
@@ -121,3 +122,7 @@ preludelm verify results/720p/priority --baseline results/720p/full
 [HTTP 接口](docs/api.md) · [原生 Python 会话](docs/sdk.md) · [部署与运维](docs/runtime.md) · [实验方法](benchmarks/README.md) · [完整示例](examples/stream.py)
 
 启动和聊天方式参考 [mini-sglang](https://github.com/sgl-project/mini-sglang)。[SGLang](https://github.com/sgl-project/sglang) 负责模型执行和 KV 缓存。当前验证的模型通过转写接入语音。
+
+## 📄 许可证
+
+PreludeLM 采用 [Apache License 2.0](LICENSE)。模型权重和外部依赖沿用各自的许可证。

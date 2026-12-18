@@ -9,6 +9,7 @@
 <p align="center">
   <img alt="Qwen4 35B-A3B" src="https://img.shields.io/badge/Qwen4-35B--A3B-55efb5?style=flat-square&amp;labelColor=0c2039">
   <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-52baff?style=flat-square&amp;labelColor=0c2039">
+  <a href="LICENSE"><img alt="Apache License 2.0" src="https://img.shields.io/badge/License-Apache--2.0-55efb5?style=flat-square&amp;labelColor=0c2039"></a>
   <img alt="API OpenAI compatible" src="https://img.shields.io/badge/API-OpenAI_compatible-ffa14c?style=flat-square&amp;labelColor=0c2039">
 </p>
 
@@ -121,3 +122,7 @@ preludelm verify results/720p/priority --baseline results/720p/full
 [HTTP API](docs/api.md) · [Native Python sessions](docs/sdk.md) · [Serving and operations](docs/runtime.md) · [Benchmark methodology](benchmarks/README.md) · [Examples](examples/stream.py)
 
 Launch and chat conventions follow [mini-sglang](https://github.com/sgl-project/mini-sglang). [SGLang](https://github.com/sgl-project/sglang) executes the model and owns the KV cache. Speech uses transcription with the tested checkpoint.
+
+## 📄 License
+
+PreludeLM is distributed under the [Apache License 2.0](LICENSE). Model weights and external dependencies retain their own licenses.
