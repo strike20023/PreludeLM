@@ -10,6 +10,8 @@ from .window import Window
 
 
 class LiveStream:
+    window_class = Window
+
     def __init__(
         self,
         tokenizer,
@@ -52,7 +54,7 @@ class LiveStream:
 
     def _start(self, times, deadline, policy, origin=None):
         index = self.index
-        win = Window(
+        win = self.window_class(
             self.factory(),
             self.tokenizer,
             times,

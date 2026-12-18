@@ -179,6 +179,9 @@ def main():
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind(("127.0.0.1", port))
     os.environ["CUDA_VISIBLE_DEVICES"] = uuid
+    os.environ.setdefault(
+        "SGLANG_EXTERNAL_MM_PROCESSOR_PACKAGE", "preludelm.sglang_plugin"
+    )
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     os.umask(0o077)
     if a.engine_only:

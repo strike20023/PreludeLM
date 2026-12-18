@@ -14,6 +14,7 @@ from .config import Task
 from .media import jpeg, samples
 from .qwen4 import aligned, check_prefix, plan, tokenizer
 from .transport import Engine
+from .video import VideoBatch, video_plan
 
 
 def render(number):
@@ -30,15 +31,20 @@ def render(number):
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def preload(e, parts, images, batch, sid):
+def preload(e, parts, images, batch, sid, *, native_video=False):
     whole = [x for part in parts for x in part]
     if not sid:
-        return whole, images, 0
+        return whole, VideoBatch(images, len(images)) if native_video else images, 0
     sent = []
     last = carry = 0
-    for i in range(0, len(images), batch):
-        section = images[i : i + batch]
-        ids, carry, expected = aligned(parts, i, i + len(section), carry, section)
+    for i in range(0, len(parts) - 1, batch):
+        end = min(i + batch, len(parts) - 1)
+        if native_video:
+            section = VideoBatch(images[2 * i : 2 * end], len(images))
+            ids, carry, expected = section.aligned(parts, i, end, carry)
+        else:
+            section = images[i:end]
+            ids, carry, expected = aligned(parts, i, end, carry, section)
         sent += ids
         meta, _ = e.run(ids, section, sid=sid)
         check_prefix(meta, last, expected)
@@ -51,11 +57,11 @@ def preload(e, parts, images, batch, sid):
     return suffix, [], last
 
 
-def order(e, t):
+def order(e, t, *, native_video=False):
     numbers = [413, 865, 729, 256, 918, 370]
-    parts = plan(
+    parts = (video_plan if native_video else plan)(
         t,
-        [i * 0.5 for i in range(len(numbers))],
+        [i * 0.5 for i in range(len(numbers) * (2 if native_video else 1))],
         Task(
             system="Read the large number in each image carefully.",
             prompt="Return only the six 3-digit numbers in order of appearance, separated by spaces.",
@@ -64,9 +70,14 @@ def order(e, t):
     checks = []
     for target in (numbers, numbers[::-1]):
         images = [render(n) for n in target]
+        if native_video:
+            # One distinct code per temporal patch.
+            images = [x for x in images for _ in range(2)]
         for batch in (0, 1, 3):
             with e.session() if batch else nullcontext() as sid:
-                ids, imgs, cached = preload(e, parts, images, batch, sid)
+                ids, imgs, cached = preload(
+                    e, parts, images, batch, sid, native_video=native_video
+                )
                 stats, text = e.run(ids, imgs, 64, sid)
                 correct = [int(n) for n in re.findall(r"\d+", text)] == target
                 checks.append(correct and cached == stats["cached"])
@@ -85,11 +96,12 @@ def order(e, t):
     return all(checks)
 
 
-def likelihood(e, t, path, offset, count):
-    frames = list(samples(path, offset, count))
-    parts = plan(t, [pts for pts, _, _ in frames])
+def likelihood(e, t, path, offset, count, *, native_video=False):
+    frames = list(samples(path, offset, count, exact=native_video))
+    parts = (video_plan if native_video else plan)(t, [pts for pts, _, _ in frames])
     images = [jpeg(frame) for _, _, frame in frames]
-    full, answer = e.run([x for part in parts for x in part], images, 96)
+    full_ids, media, _ = preload(e, parts, images, 0, None, native_video=native_video)
+    full, answer = e.run(full_ids, media, 96)
     continuation = t.encode(answer)[:64]
     # This SGLang revision suppresses input_logprobs on session requests.
     # Compare output distributions on identical, forced text prefixes instead.
@@ -97,9 +109,11 @@ def likelihood(e, t, path, offset, count):
         if position > len(continuation):
             break
         reference = None
-        for b in (0, 0, 1, 3):
+        for b in (0, 0, len(parts) - 1, 1, 3) if native_video else (0, 0, 1, 3):
             with e.session() if b else nullcontext() as sid:
-                ids, imgs, cached = preload(e, parts, images, b, sid)
+                ids, imgs, cached = preload(
+                    e, parts, images, b, sid, native_video=native_video
+                )
                 stats, _ = e.run(
                     ids + continuation[:position], imgs, 1, sid, score=True
                 )
@@ -133,15 +147,23 @@ def likelihood(e, t, path, offset, count):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--video")
+    p.add_argument("--native-video", action="store_true")
     p.add_argument("--offset", type=float, default=100)
     p.add_argument("--frames", type=int, default=30)
     args = p.parse_args()
     eng = Engine()
     tok = tokenizer()
     if args.video:
-        likelihood(eng, tok, args.video, args.offset, args.frames)
+        likelihood(
+            eng,
+            tok,
+            args.video,
+            args.offset,
+            args.frames,
+            native_video=args.native_video,
+        )
     else:
-        raise SystemExit(0 if order(eng, tok) else 1)
+        raise SystemExit(0 if order(eng, tok, native_video=args.native_video) else 1)
 
 
 if __name__ == "__main__":

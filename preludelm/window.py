@@ -27,6 +27,9 @@ def choose_batch(policy, done, count, slack, seconds_per_frame):
 class Window:
     """Producer calls append then seal. A bounded executor runs consume concurrently."""
 
+    stride = 1
+    build_plan = staticmethod(plan)
+
     def __init__(
         self,
         engine,
@@ -58,7 +61,7 @@ class Window:
         self.trace = []
         self.queue = Queue()
         self.sealed = Future()
-        self.pieces = plan(tokenizer, times, task)
+        self.pieces = self.build_plan(tokenizer, self.times, task)
 
     def append(self, index, pts, encoded):
         if self.sealed.done() or index != len(self.frames) or index >= len(self.times):
@@ -66,7 +69,8 @@ class Window:
         if not math.isfinite(pts) or abs(pts - self.times[index]) > 0.00051:
             raise ValueError("unexpected presentation time")
         self.frames.append((monotonic(), encoded))
-        self.queue.put(index)
+        if (index + 1) % self.stride == 0 or index + 1 == len(self.times):
+            self.queue.put(index // self.stride)
 
     def seal(self):
         if len(self.frames) != len(self.times):
@@ -80,11 +84,17 @@ class Window:
             self.sealed.cancel()
             self.queue.put(None)
 
+    def _batch(self, lo, hi):
+        return [img for _, img in self.frames[lo:hi]]
+
+    def _align(self, batch, done, end, carry):
+        return aligned(self.pieces, done, end, carry, batch)
+
     def _stream(self, session):
         done = 0
         carry = 0
         per_frame = 0.3
-        count = len(self.times)
+        count = len(self.pieces) - 1
         # Give the earlier decode a bounded head start. The producer keeps
         # accepting frames. Fall back to bulk prefill when slack runs low.
         if self.policy == "priority" and self.previous is not None:
@@ -104,10 +114,18 @@ class Window:
             )
             if self.policy == "priority" and self.queue.qsize() >= 2:
                 target = min(4, 1 + self.queue.qsize(), count - done)
+            if self.stride == 2 and self.policy in ("adaptive", "priority"):
+                # A full temporal patch is already available. Never wait for another.
+                target = min(4, 1 + self.queue.qsize(), count - done)
             while end - done < target:
                 wait = max(0.0, self.deadline - monotonic() - 0.55)
                 if self.policy in ("adaptive", "priority"):
-                    wait = min(wait, max(0.0, self.frames[done][0] + 1.1 - monotonic()))
+                    wait = min(
+                        wait,
+                        max(
+                            0.0, self.frames[done * self.stride][0] + 1.1 - monotonic()
+                        ),
+                    )
                 try:
                     item = self.queue.get(timeout=wait)
                 except Empty:
@@ -115,10 +133,11 @@ class Window:
                 if item is None:
                     raise RuntimeError("window cancelled")
                 end += 1
-            images = [img for _, img in self.frames[done:end]]
-            ids, carry, expected = aligned(self.pieces, done, end, carry, images)
-            stats = session._commit(ids, images, expected)
-            stats.update(lo=done, hi=end)
+            lo, hi = done * self.stride, min(end * self.stride, len(self.times))
+            batch = self._batch(lo, hi)
+            ids, carry, expected = self._align(batch, done, end, carry)
+            stats = session._commit(ids, batch, expected)
+            stats.update(lo=lo, hi=hi)
             self.trace.append(stats)
             per_frame = 0.6 * per_frame + 0.4 * stats["elapsed"] / (end - done)
             done = end
@@ -130,7 +149,7 @@ class Window:
         self.sealed.result(120)
         return self.engine.run(
             [tok for part in self.pieces for tok in part],
-            [img for _, img in self.frames],
+            self._batch(0, len(self.times)),
             self.sampling.max_new_tokens,
         )
 
@@ -158,6 +177,7 @@ class Window:
             raise ValueError("missing first token")
         return obj, {
             "policy": self.policy,
+            "modality": "video" if self.stride == 2 else "images",
             "frames": len(self.frames),
             "deadline": self.deadline,
             "arrivals": [t for t, _ in self.frames],

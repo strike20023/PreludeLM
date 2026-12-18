@@ -21,7 +21,7 @@
 |:--|:--|
 | <img src="assets/text.svg" width="22" alt=""> **文本** | 通过 HTTP 追加聊天消息，或通过 [Python API](docs/sdk.md) 直接提交 token ID。 |
 | <img src="assets/audio.svg" width="22" alt=""> **语音** | 提交已确认的转写片段，或通过[本地语音识别服务](docs/api.md#speech)处理 WAV / MP3 音频。 |
-| <img src="assets/vision.svg" width="22" alt=""> **视觉** | JPEG 随到随传。定时采集场景可使用 `LiveStream` 批量预填，让相邻窗口并行工作。 |
+| <img src="assets/vision.svg" width="22" alt=""> **视觉** | 用 `LiveStream` 逐张提交 JPEG，或用 [`NativeVideoStream`](docs/sdk.md) 将相邻两帧按 Qwen4 原生视频格式编码并附上时间戳。 |
 
 单张 A800 处理 15 秒合成图像流时，窗口结束后等到首段文本的**中位时间从 6.830 秒降到 0.255 秒**。[查看 4 对窗口的实测结果和一次性文本对照](benchmarks/README.md)。
 
@@ -89,6 +89,8 @@ for chunk in stream:
 
 每次只传**新增消息**和最新 ID。每个 ID 只能使用一次，90 秒后过期。[HTTP 接口说明](docs/api.md)列出了取消方式、支持的参数和错误处理。运行 `python examples/stream.py` 可体验完整流程，也可按到达顺序传入文件。
 
+用 `preludelm generate --video clip.mp4 --native-video --frames 30 --fps 2` 处理 15 秒视频。[HTTP 示例](examples/native_video.py)演示如何按双帧预填，最后用 OpenAI SDK 提问。 测试样本的分块预处理结果与整段视频一致。GPU 流式会话重复运行时，生成文本可能变化。
+
 ## 🧭 架构
 
 ![三类输入共享一条预填与生成路径](assets/architecture-zh.svg)
@@ -105,6 +107,9 @@ PreludeLM 渲染对话模板，把已经确定的前缀按展开后每 4 个 tok
 |:--|--:|--:|--:|--:|
 | [8 张 640×352](benchmarks/frames-640.json) | 3 | 516 → 228 | 567 → 243 | 1,042 → 720 |
 | [30 张 1280×720](benchmarks/frames-720p.json) | 4 | 6,830 → 255 | 6,954 → 273 | 7,329 → 703 |
+| [30 帧 1280×720 · 原生视频](benchmarks/native-video-720p.json) | 4 | 3,228 → 246 | 3,276 → 248 | 3,683 → 763 |
+
+原生视频把 30 帧合为 15 组，输入 token 约减少 55%。两种输入方式的模型表示不同，图中展示的是独立图片实验。[查看计时口径和模型对照](benchmarks/README.md)。
 
 两条路径都通过原生会话接口调用 Qwen4-35B-A3B，使用 BF16、单张 A800 80 GB、3 步 MTP，每秒输入 2 张图，每个窗口输出 64 个 token。所有窗口均无回退。样本较少，P95 等于各组最大值。计时不含采集时间和 OpenAI 网关开销，仅衡量等待时延。
 

@@ -73,3 +73,37 @@ Use a fresh output directory for each experiment. Choose a constant-rate clip lo
 - `ttft_s` measures time from the planned seal to the first nonempty text chunk. `completion_s` includes response completion and session closure. `last_to_first_s` starts at the arrival of the last encoded frame. Quantiles use the nearest rank.
 - `prefilled_fraction` counts input tokens acknowledged before seal. `cached_fraction` counts tokens reused by the final request. `work_ratio` sums prompt minus cached tokens across requests and divides by the final input length. GPU FLOP measurements require separate profiling.
 - `mean_decode_tps` averages per-window client throughput after the first text chunk. It is undefined when there is no measurable decode interval. Natural completion lengths may vary even with greedy decoding.
+
+## 🎞️ Native video prefill
+
+```bash
+preludelm video-check
+preludelm warmup --native-video --width 1280 --height 720 --frames 30
+preludelm bench --native-video --width 1280 --height 720 --frames 30 --fps 2 --windows 4 \
+  --max-new-tokens 64 --policy priority --out results/video30
+preludelm verify results/video30/priority --baseline results/video30/full
+preludelm audit --native-video
+```
+
+[Native video results](native-video-720p.json) use the same synthetic JPEG sequence, 2 fps, BF16, 3-step MTP, 64 output tokens and A800 80 GB setup as the [earlier image experiment](frames-720p.json). Each row measures four windows. The native full path processes all 30 sampled frames in one request at the boundary. The streaming path sends complete temporal patches as pairs arrive.
+
+| Representation | Schedule | Mean input tokens | First text P50 / P95 | Completion P50 / P95 |
+|---|---|---:|---:|---:|
+| Native video | Full | 12,145.5 | 3,228 / 3,276 ms | 3,660 / 3,683 ms |
+| Native video | Streaming | 12,145.5 | 246 / 248 ms | 628 / 763 ms |
+| Independent JPEGs | Full | 26,996 | 6,830 / 6,954 ms | 7,280 / 7,329 ms |
+| Independent JPEGs | Streaming | 26,996 | 255 / 273 ms | 619 / 703 ms |
+
+Within the **native video pair**, streaming reduced window-close to first-text P95 by 13.24×. Cache reuse was 99.94%, with no recomputation or fallback. From the last sampled frame, P95 was 747 ms. The last frame arrives 500 ms before the window ends.
+
+The image and video rows are separate runs and represent different model inputs. Qwen4 groups frames in pairs, uses midpoint labels and resizes this clip to 1216 × 672. This reduced the input count by about 55%. Streaming video's completion P95 was higher than streaming images in this small sample. P95 is the maximum with four windows. These timings exclude the OpenAI gateway.
+
+### Inspect model behavior
+
+`video-check` uses the checkpoint's whole-clip processor as the CPU reference. `audit --native-video` tests forward and reverse order on six codes, each covering a full pair. To compare next-token distributions for your own clip, run the command below. Batch 0 submits the complete prompt, the largest batch prefills all visual patches together, and smaller batches divide them across appends. The time labels and source samples stay fixed.
+
+```bash
+preludelm audit --native-video --video clip.mp4 --offset 0 --frames 8
+```
+
+On an 8-frame sample from a synthetic 30000/1001 fps MP4, the first audit matched the highest-probability token at all three offsets. Repeating the audit changed the first token for the single-pair schedule. With fixed inputs and greedy decoding, three single-request runs started with “Based”. Four single-pair session runs started with “Based” once and “The” three times. The processor checks were exact. The source of the variation in the session runs is unresolved. Use `--policy full --native-video` for the single-request reference when testing output sensitivity.

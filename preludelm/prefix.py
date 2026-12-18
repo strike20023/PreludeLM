@@ -6,7 +6,9 @@ from io import BytesIO
 
 from PIL import Image
 
+from .config import Task
 from .qwen4 import visual_tokens
+from .video import VideoBatch, open_jpeg, video_plan
 
 
 class InvalidInput(ValueError):
@@ -104,6 +106,7 @@ class Prefix:
     ids: list = field(default_factory=list)
     committed: int = 0
     expires: float = 0
+    video: "VideoPrefix | None" = None
 
     def build(self, tokenizer, messages, images, *, final):
         history = self.messages + messages
@@ -152,3 +155,112 @@ class Prefix:
                 "Image boundary is unaligned. Append a text part after the image.",
             )
         return tail, len(tail) + extra
+
+
+@dataclass
+class VideoPrefix:
+    times: list
+    task: Task
+    pieces: list
+    next_frame: int = 0
+    carry: int = 0
+    shape: tuple | None = None
+
+    @classmethod
+    def begin(cls, tokenizer, messages, video):
+        roles = [m["role"] for m in messages]
+        require(
+            roles in (["user"], ["system", "user"])
+            and all(isinstance(m["content"], str) for m in messages),
+            "Expected an optional system message and a user prompt",
+        )
+        times = video.get("timestamps")
+        require(
+            isinstance(times, list)
+            and 1 <= len(times) <= 768
+            and all(type(t) in (float, int) for t in times),
+            "Expected the planned timestamps in seconds",
+        )
+        task = Task(
+            prompt=messages[-1]["content"],
+            system=messages[0]["content"] if len(messages) == 2 else Task().system,
+        )
+        return cls(times, task, video_plan(tokenizer, times, task))
+
+    def append(self, video):
+        start = video.get("start")
+        frames = video.get("frames")
+        require(
+            type(start) is int
+            and start == self.next_frame
+            and isinstance(frames, list)
+            and frames,
+            "Expected contiguous video frames",
+        )
+        end = start + len(frames)
+        require(
+            end <= len(self.times) and (end % 2 == 0 or end == len(self.times)),
+            "Submit complete pairs except for the final frame",
+        )
+        for encoded in frames:
+            with open_jpeg(encoded) as frame:
+                require(self.shape in (None, frame.size), "Video dimensions changed")
+                self.shape = frame.size
+        batch = VideoBatch(frames, len(self.times))
+        tail, self.carry, size = batch.aligned(
+            self.pieces, start // 2, (end + 1) // 2, self.carry
+        )
+        self.next_frame = end
+        return tail, size, batch
+
+    def finish(self, tokenizer, messages):
+        require(self.next_frame == len(self.times), "Incomplete video")
+        require(
+            all(
+                m["role"] == "user" and isinstance(m["content"], str) for m in messages
+            ),
+            "Only text questions can follow a video",
+        )
+        pieces = (
+            video_plan(tokenizer, self.times, self.task, followup=messages)
+            if messages
+            else self.pieces
+        )
+        require(
+            pieces[:-1] == self.pieces[:-1]
+            and pieces[-1][: self.carry] == self.pieces[-1][: self.carry],
+            "Video prefix changed",
+        )
+        suffix = pieces[-1][self.carry :]
+        require(suffix, "Missing video suffix")
+        return suffix, len(suffix), None
+
+
+def build_video(slot, tokenizer, messages, video, final):
+    try:
+        if final:
+            return slot.video.finish(tokenizer, messages)
+        require(
+            isinstance(video, dict)
+            and not video.keys() - {"start", "timestamps", "frames"},
+            "Invalid video chunk",
+        )
+        if slot.video is None:
+            require(not slot.committed, "Start video in a new prefix")
+            slot.video = VideoPrefix.begin(tokenizer, messages, video)
+        else:
+            require(
+                not messages and "timestamps" not in video,
+                "Send only the next video frames",
+            )
+        return slot.video.append(video)
+    except InvalidInput:
+        raise
+    except (
+        TypeError,
+        ValueError,
+        OverflowError,
+        OSError,
+        Image.DecompressionBombError,
+    ) as exc:
+        raise InvalidInput("Invalid sampled video") from exc

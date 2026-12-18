@@ -26,6 +26,10 @@ def main():
         "verify": ("verify", "Verify saved traces and compare paired runs"),
         "probe": ("probe", "Profile unpaced frame batches"),
         "audit": ("audit", "Check image order or prefix scores"),
+        "video-check": (
+            "video_check",
+            "Compare temporal patches against whole-video Qwen4 processing on CPU",
+        ),
         "positions": ("positions", "Check Qwen4 image processing and M-RoPE on CPU"),
     }
     p = argparse.ArgumentParser(

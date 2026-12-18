@@ -12,6 +12,7 @@ from .audit import preload
 from .config import SamplingParams
 from .qwen4 import plan, tokenizer
 from .transport import Engine
+from .video import VideoWindow
 
 
 def cards(width, height, frames):
@@ -37,20 +38,42 @@ def prime(engine, t, images):
         return meta["first"] - meta["start"]
 
 
+def prime_video(engine, tokenizer, frames):
+    times = [i / 2 for i in range(len(frames))]
+    window = VideoWindow(
+        engine, tokenizer, times, monotonic(), "1", sampling=engine.sampling
+    )
+    for i, frame in enumerate(frames):
+        window.append(i, times[i], frame)
+    window.seal()
+    text, row = window.consume()
+    if not text or row["fallback"] or row["work"] != row["prompt"]:
+        raise ValueError("Video warmup failed to reuse the prefix")
+    final = row["trace"][-1]
+    return final["first"] - final["start"]
+
+
 def main():
     p = argparse.ArgumentParser()
+    p.add_argument("--native-video", action="store_true")
     p.add_argument("--width", type=int, default=1280)
     p.add_argument("--height", type=int, default=720)
     p.add_argument("--frames", type=int, default=30)
     p.add_argument("--temperature", type=float, default=0.0)
     p.add_argument("--top-p", type=float, default=1.0)
     args = p.parse_args()
-    e = Engine(SamplingParams(temperature=args.temperature, top_p=args.top_p))
+    e = Engine(
+        SamplingParams(
+            temperature=args.temperature,
+            top_p=args.top_p,
+            max_new_tokens=24 if args.native_video else 128,
+        )
+    )
     t = tokenizer()
     images = list(cards(args.width, args.height, args.frames))
     for attempt in range(3):
         begin = monotonic()
-        latency = prime(e, t, images)
+        latency = (prime_video if args.native_video else prime)(e, t, images)
         elapsed = monotonic() - begin
         ready = latency <= 1 and elapsed < args.frames * 0.48
         print(

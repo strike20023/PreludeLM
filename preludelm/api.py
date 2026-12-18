@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 
 from .config import SamplingParams
-from .prefix import InvalidInput, Prefix, normalize, require
+from .prefix import InvalidInput, Prefix, build_video, normalize, require
 
 MODEL = "Qwen4-35B-A3B"
 
@@ -93,11 +93,18 @@ class Store:
             await asyncio.sleep(2)
             await self.expire()
 
-    async def prepare(self, key, messages, images, params=None):
+    async def prepare(self, key, messages, images, params=None, *, video=None):
         slot = await self.claim(key)
         try:
             final = params is not None
-            tail, size = slot.build(self.tokenizer, messages, images, final=final)
+            batch = None
+            if video is not None or slot.video is not None:
+                require(not images, "Cannot mix image and native video")
+                tail, size, batch = build_video(
+                    slot, self.tokenizer, messages, video, final
+                )
+            else:
+                tail, size = slot.build(self.tokenizer, messages, images, final=final)
             expected = slot.committed + size
             require(
                 expected + (params.max_new_tokens if final else 0) <= self.context,
@@ -110,7 +117,9 @@ class Store:
                 if not final
                 else vars(params),
             }
-            if images:
+            if batch:
+                body["video_data"] = batch.payload()
+            elif images:
                 body["image_data"] = images
             if final:
                 return slot, body, expected
@@ -118,14 +127,16 @@ class Store:
             meta = checked(event, slot.committed, expected)
             if event.get("text") or meta.get("completion_tokens", 0) or expected % 4:
                 raise RuntimeError("Unexpected decode or alignment")
-            slot.messages.extend(messages)
-            slot.ids.extend(tail)
+            if slot.video is None:
+                slot.messages.extend(messages)
+                slot.ids.extend(tail)
             slot.committed = expected
             slot.expires = time.monotonic() + self.ttl
             new_key = "pf_" + secrets.token_urlsafe(24)
             self.slots[new_key] = slot
             return {
                 "prefill_id": new_key,
+                **({"next_frame": slot.video.next_frame} if slot.video else {}),
                 "object": "prefill",
                 "model": MODEL,
                 "expires_in": self.ttl,
@@ -275,15 +286,19 @@ def make_app(
                 require(isinstance(key, str) and key, "Invalid prefill_id")
             if prepare:
                 require(
-                    not body.keys() - {"model", "messages", "prefill_id"},
-                    "Prefill accepts only model, messages and prefill_id",
+                    not body.keys() - {"model", "messages", "prefill_id", "video"},
+                    "Prefill accepts only model, messages, video and prefill_id",
                 )
-                require(body.get("messages"), "Append at least one message")
+                if "video" in body:
+                    require(isinstance(body["video"], dict), "Expected a video object")
+                else:
+                    require(body.get("messages"), "Append at least one message")
             msgs, images = await normalize(
-                body.get("messages"), transcribe if asr_url else None
+                body.get("messages", [] if prepare else None),
+                transcribe if asr_url else None,
             )
             if prepare:
-                return await store.prepare(key, msgs, images)
+                return await store.prepare(key, msgs, images, video=body.get("video"))
             slot, payload, expected = await store.prepare(
                 key, msgs, images, sampling(body)
             )

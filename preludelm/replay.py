@@ -11,6 +11,7 @@ from .config import SamplingParams, Task
 from .live import LiveStream
 from .qwen4 import tokenizer
 from .verify import compare, load, stats
+from .video import NativeVideoStream
 
 
 def until(t):
@@ -34,6 +35,7 @@ def replay(
     width=640,
     height=352,
     verbose=False,
+    native_video=False,
 ):
     if windows < 1 or count < 1 or fps <= 0 or width <= 0 or height <= 0 or offset < 0:
         raise ValueError("invalid stream dimensions or timing")
@@ -45,11 +47,15 @@ def replay(
 
     if path is None:
         frames = (
-            (round(offset + i / fps, 3), 1 / fps, img)
+            (
+                (offset + i / fps if native_video else round(offset + i / fps, 3)),
+                1 / fps,
+                img,
+            )
             for i, img in enumerate(cards(width, height, count * windows))
         )
     else:
-        frames = samples(path, offset, windows * count, fps)
+        frames = samples(path, offset, windows * count, fps, exact=native_video)
 
     def finish(window, observation, row):
         if folder is None:
@@ -87,7 +93,8 @@ def replay(
                 flush=True,
             )
 
-    with LiveStream(
+    cls = NativeVideoStream if native_video else LiveStream
+    with cls(
         t,
         policy=policy,
         sampling=sampling,
@@ -103,7 +110,11 @@ def replay(
             release = start + (pts - base)
             until(release)
             if not idx:
-                times = [round(pts + j * step, 3) for j in range(count)]
+                # Keep fractional CFR rates (e.g. 30000/1001) until the checkpoint
+                # rounds each timestamp. Rounding twice can move a midpoint.
+                times = [pts + j * step for j in range(count)]
+                if not native_video:
+                    times = [round(ts, 3) for ts in times]
                 deadline = release + count * step
                 stream.open(times, deadline)
             stream.append(idx, pts, jpeg(frame) if path else frame)
@@ -128,6 +139,11 @@ def main(benchmark=False):
         description="Paced Qwen4 frame inference. Without --video use synthetic images."
     )
     p.add_argument("--video", type=Path)
+    p.add_argument(
+        "--native-video",
+        action="store_true",
+        help="Pair sampled frames as Qwen4 video. Numeric policy counts temporal patches.",
+    )
     p.add_argument(
         "--model", help="Trusted local checkpoint for tokenization (PRELUDE_MODEL)"
     )
@@ -177,6 +193,7 @@ def main(benchmark=False):
             task=Task(prompt=a.prompt, system=a.system),
             endpoint=a.endpoint,
             fps=a.fps,
+            native_video=a.native_video,
             width=a.width,
             height=a.height,
             verbose=getattr(a, "verbose", False),
@@ -185,6 +202,7 @@ def main(benchmark=False):
         result = compare(load(a.out / a.policy), load(a.out / "full"))
         result["config"] = {
             "backend": "qwen4",
+            "modality": "video" if a.native_video else "images",
             "source": "video" if a.video else "synthetic",
             "policy": a.policy,
             "frames": a.frames,

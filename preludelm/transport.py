@@ -8,6 +8,7 @@ from contextlib import contextmanager
 import requests
 
 from .config import SamplingParams
+from .video import VideoBatch
 
 
 class Engine:
@@ -54,7 +55,9 @@ class Engine:
             )
         if score:
             body.update(return_logprob=True, top_logprobs_num=5)
-        if images:
+        if isinstance(images, VideoBatch):
+            body["video_data"] = images.payload()
+        elif images:
             body["image_data"] = images
         if sid:
             body["session_params"] = {"id": sid}

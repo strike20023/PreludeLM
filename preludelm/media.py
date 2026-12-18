@@ -12,7 +12,7 @@ def jpeg(frame):
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
-def samples(path, offset, total, fps=2):
+def samples(path, offset, total, fps=2, *, exact=False):
     import av
 
     with av.open(path) as video:
@@ -29,7 +29,7 @@ def samples(path, offset, total, fps=2):
             if pts < offset - 1e-5:
                 continue
             if frame_count % stride == 0:
-                yield round(pts, 3), stride / rate, frame
+                yield (pts if exact else round(pts, 3)), stride / rate, frame
             frame_count += 1
             if frame_count > (total - 1) * stride:
                 return

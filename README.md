@@ -21,7 +21,7 @@
 |:--|:--|
 | <img src="assets/text.svg" width="22" alt=""> **Text** | Append chat messages over HTTP or feed token IDs through the [Python API](docs/sdk.md). |
 | <img src="assets/audio.svg" width="22" alt=""> **Speech** | Submit finalized transcripts or send WAV/MP3 segments to a [local ASR adapter](docs/api.md#speech). |
-| <img src="assets/vision.svg" width="22" alt=""> **Vision** | Append JPEGs as they arrive. For timed capture, schedule batches and overlap windows with `LiveStream`. |
+| <img src="assets/vision.svg" width="22" alt=""> **Vision** | Use `LiveStream` for individual JPEGs or [`NativeVideoStream`](docs/sdk.md) for time-stamped Qwen4 video patches. |
 
 On a single A800, a 15-second synthetic image stream cut **median wait for first text from 6.830 s to 0.255 s** after the window closed. [See the four paired runs and the all-at-once text control](benchmarks/README.md).
 
@@ -89,6 +89,8 @@ for chunk in stream:
 
 Send only **new messages** with the latest ID. Each ID is single-use and expires after 90 seconds. See [HTTP reference](docs/api.md) for cancellation, supported options and errors. Try `python examples/stream.py` for a complete example, or pass files in arrival order.
 
+Use `preludelm generate --video clip.mp4 --native-video --frames 30 --fps 2` for a 15-second clip. The [HTTP example](examples/native_video.py) pre-fills pairs of sampled frames and uses the OpenAI SDK for the final question. The video processor matches whole-clip preprocessing on the tested samples. Repeated GPU session runs can produce different text.
+
 ## 🧭 Architecture
 
 ![Inputs, prefix preparation and generation on one Qwen4 replica](assets/architecture.svg)
@@ -105,6 +107,9 @@ PreludeLM renders the chat template and commits the stable prefix in multiples o
 |:--|--:|--:|--:|--:|
 | [8 × 640×352](benchmarks/frames-640.json) | 3 | 516 → 228 | 567 → 243 | 1,042 → 720 |
 | [30 × 1280×720](benchmarks/frames-720p.json) | 4 | 6,830 → 255 | 6,954 → 273 | 7,329 → 703 |
+| [30 × 1280×720 · native video](benchmarks/native-video-720p.json) | 4 | 3,228 → 246 | 3,276 → 248 | 3,683 → 763 |
+
+Native video grouped these frames into 15 temporal patches and used about 55% fewer input tokens. The image and video experiments used different representations. [Compare the timing boundaries and model checks](benchmarks/README.md).
 
 Both paths used the native session API, Qwen4-35B-A3B BF16, one A800 80 GB, 3-step MTP, 2 fps, and 64 output tokens. No fallback occurred. P95 equals the maximum at these sample sizes. The measurements exclude collection time and the OpenAI gateway. They measure response latency only.
 

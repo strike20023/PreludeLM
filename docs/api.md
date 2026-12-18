@@ -55,7 +55,7 @@ Plain text supports `system`, `user` and `assistant`. A `user` message may also 
 
 Use inline JPEGs up to 16 megapixels and at most 16 MiB of base64 per attachment. Replace `...` with real base64. Remote URLs are rejected. If the image boundary cannot align, include a short text part after the image. Qwen4 needs a stable chat template and a prefix length divisible by four. After tokenization the gateway holds back the unstable tail and sends it with the next chunk.
 
-With an ID, generation supports `model`, `messages`, `stream`, `temperature`, `top_p` and one of `max_tokens` or `max_completion_tokens`. Defaults are greedy decoding, 128 output tokens and thinking disabled. Tools and additional sampling options are outside this path. Pre-prefill accepts only `model`, `messages` and an optional `prefill_id`.
+With an ID, generation supports `model`, `messages`, `stream`, `temperature`, `top_p` and one of `max_tokens` or `max_completion_tokens`. Defaults are greedy decoding, 128 output tokens and thinking disabled. Tools and additional sampling options are outside this path. Pre-prefill accepts `model`, `messages`, an optional `prefill_id` and the optional sampled `video` object below.
 
 ## Speech
 
@@ -82,3 +82,27 @@ The adapter posts multipart fields `file` and `model`, reads a JSON `text` field
 | 502 | Check the model worker, transcription service or cache accounting. |
 
 An error after SSE headers have been sent appears as an `error` event payload. Treat the stream as incomplete. [Run the example](../examples/stream.py) for a complete append loop.
+
+## 🎞️ Native video chunks
+
+Start a new prefix on a [video-enabled replica](runtime.md). Send an optional system message, one user prompt and the planned timestamps for the entire clip. Each string in `frames` holds one base64 JPEG without a data URL prefix. The first request below includes the first two frames of a three-frame window.
+
+```json
+{
+  "model": "Qwen4-35B-A3B",
+  "messages": [{"role": "user", "content": "Watch this clip."}],
+  "video": {"timestamps": [0, 0.5, 1], "start": 0, "frames": ["...", "..."]}
+}
+```
+
+Send each chunk to `POST /v1/pre-prefill`. Use the last receipt's `next_frame` as the next zero-based `start`. For subsequent chunks omit the timestamps and messages. Submit one or more complete pairs per call. Only the final chunk may end with a single frame.
+
+```json
+{
+  "model": "Qwen4-35B-A3B",
+  "prefill_id": "pf_...",
+  "video": {"start": 2, "frames": ["..."]}
+}
+```
+
+After the entire window arrives, supply the newest handle to chat completions. Use `messages: []` to answer the original prompt, or append a text question from the user. Cancellation, ID rotation, context limits and expiry follow the same rules as ordinary prefixes. Dimensions must remain fixed, and video prefixes cannot be mixed with other media. [Run the five-frame example](../examples/native_video.py) for SDK streaming.

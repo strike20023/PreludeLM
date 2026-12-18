@@ -28,6 +28,10 @@ def verify(row):
     for chunk in trace[:-1]:
         hi = chunk["hi"]
         require(cursor == chunk["lo"] < hi <= n, "frame gap")
+        if row.get("modality") == "video":
+            require(
+                cursor % 2 == 0 and (hi % 2 == 0 or hi == n), "split temporal patch"
+            )
         require(chunk["start"] >= max(arrivals[cursor:hi]), "future image")
         require(
             chunk["stop"] >= chunk["start"] and chunk["generated"] == 0,
@@ -79,6 +83,7 @@ def stats(rows):
     result = {
         "windows": len(rows),
         "fallback": sum(bool(r["fallback"]) for r in rows),
+        "input_tokens_mean": round(mean(r["prompt"] for r in rows), 1),
         "output_tokens_mean": round(mean(r["output"] for r in rows), 1),
         "prefilled_fraction": round(
             sum(r["prefilled"] for r in rows) / sum(r["prompt"] for r in rows), 6
@@ -122,7 +127,8 @@ def compare(stream, base):
             "expected incremental vs full",
         )
         require(
-            all(a[k] == b[k] for k in keys)
+            a.get("modality", "images") == b.get("modality", "images")
+            and all(a[k] == b[k] for k in keys)
             and a.get("sampling", "greedy") == b.get("sampling", "greedy"),
             "unmatched inputs or sampling",
         )
