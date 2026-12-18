@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 490" width="1200" height="490" role="img" aria-label="窗口结束后的耗时（秒）"><rect x="0" y="0" width="1200" height="490" rx="24" fill="#061328"/><g font-family="DejaVu Sans, Noto Sans CJK SC, sans-serif"><text x="44" y="54" font-size="30" font-weight="700" fill="#f4f8ff" text-anchor="start">15 秒窗口结束后，还要等多久？</text>
+<text x="1152" y="51" font-size="18" font-weight="600" fill="#a9bed9" text-anchor="end">Qwen4-35B-A3B   /   A800   /   MTP</text>
+<text x="44" y="95" font-size="20" font-weight="500" fill="#a9bed9" text-anchor="start">30 张 JPEG  ·  1280 × 720  ·  每秒 2 张  ·  输出 64 tokens</text>
+<rect x="44" y="123" width="18" height="18" rx="4" fill="#ffa14c" stroke="#ffa14c" stroke-width="1.5"/>
+<text x="74" y="139" font-size="18" font-weight="600" fill="#f4f8ff" text-anchor="start">窗口结束时一次预填</text>
+<rect x="392" y="123" width="18" height="18" rx="4" fill="#55efb5" stroke="#55efb5" stroke-width="1.5"/>
+<text x="422" y="139" font-size="18" font-weight="600" fill="#f4f8ff" text-anchor="start">流式预填</text>
+<path d="M275 168v218" fill="none" stroke="#253953" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="275" y="410" font-size="17" font-weight="500" fill="#a9bed9" text-anchor="middle">0 s</text>
+<path d="M467 168v218" fill="none" stroke="#253953" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="467" y="410" font-size="17" font-weight="500" fill="#a9bed9" text-anchor="middle">2 s</text>
+<path d="M659 168v218" fill="none" stroke="#253953" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="659" y="410" font-size="17" font-weight="500" fill="#a9bed9" text-anchor="middle">4 s</text>
+<path d="M851 168v218" fill="none" stroke="#253953" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="851" y="410" font-size="17" font-weight="500" fill="#a9bed9" text-anchor="middle">6 s</text>
+<path d="M1043 168v218" fill="none" stroke="#253953" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1043" y="410" font-size="17" font-weight="500" fill="#a9bed9" text-anchor="middle">8 s</text>
+<text x="44" y="207" font-size="23" font-weight="700" fill="#f4f8ff" text-anchor="start">首段文本</text>
+<text x="44" y="236" font-size="18" font-weight="600" fill="#a9bed9" text-anchor="start">P95</text>
+<rect x="275" y="178" width="667.6032" height="24" rx="5" fill="#ffa14c" stroke="#ffa14c" stroke-width="1.5"/>
+<text x="958.6032" y="198" font-size="20" font-weight="700" fill="#ffa14c" text-anchor="start">6.954 s</text>
+<rect x="275" y="217" width="26.2272" height="24" rx="5" fill="#55efb5" stroke="#55efb5" stroke-width="1.5"/>
+<text x="317.2272" y="237" font-size="20" font-weight="700" fill="#55efb5" text-anchor="start">0.273 s</text>
+<text x="44" y="327" font-size="23" font-weight="700" fill="#f4f8ff" text-anchor="start">完整响应</text>
+<text x="44" y="356" font-size="18" font-weight="600" fill="#a9bed9" text-anchor="start">P95</text>
+<rect x="275" y="298" width="703.5552" height="24" rx="5" fill="#ffa14c" stroke="#ffa14c" stroke-width="1.5"/>
+<text x="994.5552" y="318" font-size="20" font-weight="700" fill="#ffa14c" text-anchor="start">7.329 s</text>
+<rect x="275" y="337" width="67.4784" height="24" rx="5" fill="#55efb5" stroke="#55efb5" stroke-width="1.5"/>
+<text x="358.47839999999997" y="357" font-size="20" font-weight="700" fill="#55efb5" text-anchor="start">0.703 s</text>
+<text x="44" y="463" font-size="18" font-weight="500" fill="#a9bed9" text-anchor="start">4 对合成输入窗口。两种模式的 P95 均为各自样本最大值。</text></g></svg>

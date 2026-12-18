@@ -1,0 +1,30 @@
+[project]
+name = "preludelm"
+version = "0.3.0"
+description = "Streaming prefill for Qwen4 with OpenAI-compatible serving"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["fastapi>=0.115", "httpx>=0.27", "uvicorn>=0.30", "av==19.1.0", "Pillow>=10", "requests>=2.32", "transformers==5.19.0", "tiktoken>=0.12"]
+
+[project.optional-dependencies]
+examples = ["openai>=1.50"]
+
+[tool.ruff]
+target-version = "py312"
+
+[project.scripts]
+preludelm = "preludelm.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["preludelm"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["preludelm.config.SamplingParams", "preludelm.config.Task"]
+
+[project.urls]
+Repository = "https://github.com/strike20023/PreludeLM"
+Documentation = "https://github.com/strike20023/PreludeLM/tree/main/docs"

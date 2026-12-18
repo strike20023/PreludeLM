@@ -1,0 +1,12 @@
+runtime/
+logs/
+results/
+*.pyc
+__pycache__/
+.venv/
+.pytest_cache/
+
+/tasks/
+build/
+dist/
+*.egg-info/

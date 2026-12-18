@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="PreludeLM streaming prefill"><rect x="0" y="0" width="1200" height="520" rx="24" fill="#061328"/><g font-family="DejaVu Sans, Noto Sans CJK SC, sans-serif"><text x="40" y="50" font-size="19" font-weight="800" fill="#f4f8ff" text-anchor="start">PRELUDE</text>
+<text x="134" y="50" font-size="19" font-weight="800" fill="#ffa14c" text-anchor="start">LM</text>
+<text x="1160" y="50" font-size="17" font-weight="600" fill="#a9bed9" text-anchor="end">REQUEST LIFECYCLE</text>
+<rect x="40" y="82" width="246" height="84" rx="14" fill="#0c2039" stroke="#27425d" stroke-width="1.5"/>
+<g transform="translate(50 97) scale(.82)"><path d="M14 21h36M14 32h32M14 43h23" stroke="#64f5bf" stroke-width="4" stroke-linecap="round"/></g>
+<text x="112" y="117" font-size="21" font-weight="700" fill="#55efb5" text-anchor="start">Text</text>
+<text x="112" y="142" font-size="16" font-weight="500" fill="#a9bed9" text-anchor="start">Chat messages</text>
+<path d="M286 124H310Q328 124 328 146 V209Q328 227 346 227 H370" fill="none" stroke="#55efb5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="185" width="246" height="84" rx="14" fill="#0c2039" stroke="#27425d" stroke-width="1.5"/>
+<g transform="translate(50 200) scale(.82)"><path d="M11 30v5m7-12v18m7-26v34m7-39v44m7-34v24m7-21v18m7-12v6" stroke="#53bdff" stroke-width="4" stroke-linecap="round"/></g>
+<text x="112" y="220" font-size="21" font-weight="700" fill="#52baff" text-anchor="start">Speech</text>
+<text x="112" y="245" font-size="16" font-weight="500" fill="#a9bed9" text-anchor="start">Transcript / ASR</text>
+<path d="M286 227H310Q328 227 328 227 V227Q328 227 346 227 H370" fill="none" stroke="#52baff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="288" width="246" height="84" rx="14" fill="#0c2039" stroke="#27425d" stroke-width="1.5"/>
+<g transform="translate(50 303) scale(.82)"><g stroke="#ffa347" stroke-width="3.5" stroke-linejoin="round" fill="none"><rect x="11" y="15" width="42" height="34" rx="6"/><path d="M13 43l10-12 9 8 7-6 12 10"/><circle cx="40" cy="25" r="3"/></g></g>
+<text x="112" y="323" font-size="21" font-weight="700" fill="#ffa14c" text-anchor="start">Vision</text>
+<text x="112" y="348" font-size="16" font-weight="500" fill="#a9bed9" text-anchor="start">JPEG frames</text>
+<path d="M286 330H310Q328 330 328 308 V245Q328 227 346 227 H370" fill="none" stroke="#ffa14c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M363 220l7 7-7 7" fill="none" stroke="#55efb5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="379" y="82" width="369" height="290" rx="14" fill="#08252d" stroke="#286254" stroke-width="1.5"/>
+<text x="405" y="119" font-size="16" font-weight="700" fill="#55efb5" text-anchor="start">01   ·   AS INPUT ARRIVES</text>
+<text x="405" y="164" font-size="25" font-weight="700" fill="#f4f8ff" text-anchor="start">POST  /v1/pre-prefill</text>
+<text x="405" y="202" font-size="18" font-weight="500" fill="#a9bed9" text-anchor="start">Render and align the prefix</text>
+<text x="405" y="230" font-size="18" font-weight="500" fill="#a9bed9" text-anchor="start">Append only new tokens</text>
+<text x="405" y="258" font-size="18" font-weight="500" fill="#a9bed9" text-anchor="start">Verify cached length</text>
+<rect x="404" y="292" width="319" height="54" rx="9" fill="#0e3939" stroke="#246655" stroke-width="1.5"/>
+<text x="564" y="326" font-size="18" font-weight="700" fill="#55efb5" text-anchor="middle">0 generated tokens</text>
+<path d="M748 228H801" fill="none" stroke="#55efb5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M794 221l7 7-7 7" fill="none" stroke="#55efb5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="810" y="82" width="350" height="290" rx="14" fill="#10223f" stroke="#37567c" stroke-width="1.5"/>
+<text x="835" y="119" font-size="16" font-weight="700" fill="#52baff" text-anchor="start">02   ·   ON REQUEST</text>
+<text x="835" y="162" font-size="22" font-weight="700" fill="#f4f8ff" text-anchor="start">/v1/chat/completions</text>
+<text x="835" y="202" font-size="18" font-weight="500" fill="#a9bed9" text-anchor="start">Pass the latest prefill_id</text>
+<text x="835" y="230" font-size="18" font-weight="500" fill="#a9bed9" text-anchor="start">Process the final suffix</text>
+<text x="835" y="258" font-size="18" font-weight="500" fill="#a9bed9" text-anchor="start">Decode and release state</text>
+<rect x="835" y="292" width="300" height="54" rx="9" fill="#123357" stroke="#355782" stroke-width="1.5"/>
+<text x="985" y="326" font-size="18" font-weight="700" fill="#52baff" text-anchor="middle">JSON   /   SSE</text>
+<path d="M564 373v34M985 373v34" fill="none" stroke="#a9bed9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="379" y="408" width="781" height="76" rx="14" fill="#131e36" stroke="#37415c" stroke-width="1.5"/>
+<text x="405" y="454" font-size="21" font-weight="700" fill="#ffa14c" text-anchor="start">Qwen4</text>
+<text x="533" y="454" font-size="18" font-weight="500" fill="#f4f8ff" text-anchor="start">SGLang replica   ·   Session KV cache   ·   Optional MTP</text>
+<text x="42" y="438" font-size="16" font-weight="500" fill="#a9bed9" text-anchor="start">Standard chat skips step 1</text>
+<text x="42" y="466" font-size="16" font-weight="500" fill="#a9bed9" text-anchor="start">and goes directly to step 2.</text></g></svg>

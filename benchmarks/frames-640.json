@@ -1,0 +1,65 @@
+{
+  "paired_stream": {
+    "windows": 3,
+    "fallback": 0,
+    "output_tokens_mean": 64,
+    "prefilled_fraction": 0.99742,
+    "work_ratio": 1.0,
+    "mean_decode_tps": 152.42,
+    "cached_fraction": 0.99742,
+    "ttft_s": {
+      "p50": 0.2279,
+      "p95": 0.243,
+      "max": 0.243
+    },
+    "completion_s": {
+      "p50": 0.6703,
+      "p95": 0.7196,
+      "max": 0.7196
+    },
+    "last_to_first_s": {
+      "p50": 0.7278,
+      "p95": 0.7429,
+      "max": 0.7429
+    }
+  },
+  "paired_full": {
+    "windows": 3,
+    "fallback": 0,
+    "output_tokens_mean": 64,
+    "prefilled_fraction": 0.0,
+    "work_ratio": 1.0,
+    "mean_decode_tps": 146.7,
+    "cached_fraction": 0.0,
+    "ttft_s": {
+      "p50": 0.5156,
+      "p95": 0.5666,
+      "max": 0.5666
+    },
+    "completion_s": {
+      "p50": 0.9416,
+      "p95": 1.0417,
+      "max": 1.0417
+    },
+    "last_to_first_s": {
+      "p50": 1.0154,
+      "p95": 1.0665,
+      "max": 1.0665
+    }
+  },
+  "ttft_p95_speedup": 2.33,
+  "config": {
+    "backend": "qwen4",
+    "source": "synthetic",
+    "policy": "priority",
+    "frames": 8,
+    "fps": 2.0,
+    "sampling": {
+      "max_new_tokens": 64,
+      "temperature": 0.0,
+      "top_p": 1.0
+    },
+    "width": 640,
+    "height": 352
+  }
+}
